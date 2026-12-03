@@ -11,7 +11,7 @@ CREATE TABLE movie (
     release_year INT NOT NULL,
     average_rating DECIMAL(3,1),
     PRIMARY KEY (title, release_year)
-);
+) ENGINE = InnoDB;
 
 -- 2. Entity 'cast_crew'
 CREATE TABLE cast_crew (
@@ -24,7 +24,7 @@ CREATE TABLE cast_crew (
 CREATE TABLE account (
     username VARCHAR(50) PRIMARY KEY NOT NULL,
     password VARCHAR(255) NOT NULL
-);
+) ENGINE = InnoDB;
 
 -- 4. Relation 'worked on' (connects movie and cast, adds role attribute)
 CREATE TABLE worked_on (
@@ -47,7 +47,7 @@ CREATE TABLE review (
     PRIMARY KEY (username, title, release_year),
     FOREIGN KEY (username) REFERENCES account(username) ON DELETE CASCADE,
     FOREIGN KEY (title, release_year) REFERENCES movie(title, release_year) ON DELETE CASCADE
-); 
+)ENGINE = InnoDB; 
 
 -- multi-valued attribute roles on relation worked on
 CREATE TABLE roles (
@@ -235,3 +235,54 @@ WHERE username LIKE 'test_%'
       SELECT 1 FROM review r 
       WHERE r.username = account.username
   );
+
+-- Record successful review submissions
+CREATE TABLE review_submission_log (
+    submission_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    title VARCHAR(255) NOT NULL,
+    release_year INT NOT NULL,
+    submitted_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (username) REFERENCES account(username) ON DELETE CASCADE,
+    FOREIGN KEY (title, release_year) REFERENCES movie(title, release_year) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
+-- Save a review and its log entry in one transaction
+DELIMITER //
+
+CREATE PROCEDURE submit_review_atomic (
+    IN p_username VARCHAR(50),
+    IN p_title VARCHAR(255),
+    IN p_release_year INT,
+    IN p_rating DECIMAL(3,1),
+    IN p_text TEXT
+)
+SQL SECURITY INVOKER
+BEGIN
+    -- Undo all changes and return the error if a statement fails
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        RESIGNAL;
+    END;
+
+    START TRANSACTION;
+
+    -- Insert the log entry before attempting to save the review
+    INSERT INTO review_submission_log (username, title, release_year)
+    VALUES (p_username, p_title, p_release_year);
+
+    -- Insert the review; the existing trigger updates the movie average
+    INSERT INTO review (
+        username, title, release_year, rating, text_content
+    )
+    VALUES (
+        p_username, p_title, p_release_year, p_rating, p_text
+    );
+
+    -- Save both changes if no error occurred
+    COMMIT;
+END //
+
+DELIMITER ;
+
