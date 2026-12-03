@@ -286,3 +286,25 @@ END //
 
 DELIMITER ;
 
+-- FINAL SPRINT: DATABASE VIEWS --
+
+-- Show public movie details and rating statistics
+CREATE SQL SECURITY DEFINER VIEW public_movie_summary AS
+SELECT
+    m.title,
+    m.release_year,
+    ROUND(AVG(r.rating), 1) AS average_rating,
+    COUNT(r.username) AS review_count
+FROM movie m
+LEFT JOIN review r
+    ON m.title = r.title
+    AND m.release_year = r.release_year
+GROUP BY m.title, m.release_year;
+
+-- Create an account for reading public movie information
+CREATE USER IF NOT EXISTS 'movie_view_reader'@'localhost'
+IDENTIFIED BY 'REPLACE_WITH_YOUR_LOCAL_PASSWORD';
+
+-- Allow the account to read the public view
+GRANT SELECT ON movie_rating_db.public_movie_summary
+TO 'movie_view_reader'@'localhost';
