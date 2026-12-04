@@ -308,3 +308,17 @@ IDENTIFIED BY 'REPLACE_WITH_YOUR_LOCAL_PASSWORD';
 -- Allow the account to read the public view
 GRANT SELECT ON movie_rating_db.public_movie_summary
 TO 'movie_view_reader'@'localhost';
+
+--create a community administrator to manage reviews and user accounts.
+CREATE USER IF NOT EXISTS 'community_admin' IDENTIFIED BY 'community_admin_pass';
+GRANT SELECT, INSERT, UPDATE, DELETE ON account TO 'community_admin';
+GRANT SELECT, INSERT, UPDATE, DELETE ON review TO 'community_admin';
+
+-- create a movie admin to manage the movie database.
+CREATE USER IF NOT EXISTS 'movie_admin' IDENTIFIED BY 'movie_admin_pass';
+GRANT SELECT, INSERT, UPDATE, DELETE ON movie TO 'movie_admin';
+GRANT SELECT, INSERT, UPDATE, DELETE ON cast_crew TO 'movie_admin';
+GRANT SELECT, INSERT, UPDATE, DELETE ON worked_on TO 'movie_admin';
+GRANT SELECT, INSERT, UPDATE, DELETE ON roles TO 'movie_admin';
+GRANT SELECT, INSERT, UPDATE, DELETE ON movie_genre TO 'movie_admin';
+
